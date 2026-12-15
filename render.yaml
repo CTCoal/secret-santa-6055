@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: secret-santa-6055
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: COMMUNITY_NAME
+        value: 6055 чат
+      - key: INVITE_CODE
+        value: "6055"
+      - key: REVEAL_AT
+        value: 2026-12-31T21:00:00Z
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

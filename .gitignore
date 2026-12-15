@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.neon
+node_modules/
+data/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.DS_Store
+.neon
+node_modules/
+.env.local

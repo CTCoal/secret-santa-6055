@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ-панель — {{ community_name }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="container container-wide">
+    {% if not authorized %}
+      <section class="card" style="max-width: 440px; margin: 64px auto;">
+        <h2>Вход в админ-панель</h2>
+        {% if login_error %}
+          <div class="error-box" style="display: block;">{{ login_error }}</div>
+        {% endif %}
+        <form method="post" action="/admin/login">
+          <div class="field">
+            <label for="key">Ключ администратора (ADMIN_KEY)</label>
+            <input type="password" id="key" name="key" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary">Войти</button>
+        </form>
+      </section>
+    {% else %}
+      <header class="header">
+        <div class="hype-mark">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Админ-панель · {{ community_name }}</span>
+        </div>
+        <h1>Управление Тайным Сантой</h1>
+        <form method="post" action="/admin/logout" style="margin-top: 8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-secondary btn-sm">Выйти из админки</button>
+        </form>
+      </header>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Всего открыток</div>
+          <div class="stat-value">{{ cards | length }}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Статус раздачи</div>
+          <div class="stat-value">
+            {% if is_shuffled %}Перемешано{% else %}Ожидает{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h3>Управление раздачей</h3>
+        <div class="actions-row" style="margin-bottom: 16px;">
+          <form method="post" action="/admin/shuffle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn btn-primary" style="width: auto;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>
+              </svg>
+              <span>Перемешать и открыть сейчас</span>
+            </button>
+          </form>
+          {% if is_shuffled %}
+          <form method="post" action="/admin/reset-shuffle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+              <span>Сбросить перемешивание</span>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+
+        <form method="post" action="/admin/reveal-at" class="actions-row" style="align-items: flex-end;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <div style="flex: 1; min-width: 240px;">
+            <label for="reveal_at">Дата и время авто-открытия (UTC, ISO-8601)</label>
+            <input type="text" id="reveal_at" name="reveal_at" value="{{ reveal_at }}" />
+          </div>
+          <button type="submit" class="btn btn-secondary">Сохранить дату</button>
+        </form>
+        <div class="hint">
+          Подсказка: <code>2026-12-31T21:00:00Z</code> — это ровно <code>01.01.2027 00:00:00</code> по Москве (UTC+3).
+          Код доступа в чат: <strong>{{ invite_code or "отключён" }}</strong>.
+        </div>
+      </section>
+
+      <section class="card" style="overflow-x: auto;">
+        <h3>Все открытки ({{ cards | length }})</h3>
+        {% if not cards %}
+          <p style="color: var(--ink-secondary); margin: 0;">Пока никто не отправил открытку.</p>
+        {% else %}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Автор</th>
+                <th>Текст</th>
+                <th>Картинка</th>
+                <th>Кому досталась</th>
+                <th>Ссылка участника</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in cards %}
+              <tr>
+                <td><code>#{{ c.id }}</code></td>
+                <td><strong>{{ c.author_name }}</strong></td>
+                <td style="max-width: 340px; white-space: pre-wrap;">{{ c.message or "—" }}</td>
+                <td>
+                  {% if c.image_filename %}
+                    <a href="/uploads/{{ c.image_filename }}" target="_blank" style="color: var(--pink); font-weight: 500;">Открыть</a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{% if c.assigned_card_id %}<code>#{{ c.assigned_card_id }}</code>{% else %}—{% endif %}</td>
+                <td>
+                  <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm copy-card-link"
+                      data-path="/card/{{ c.token }}"
+                    >Копировать</button>
+                    <a href="/card/{{ c.token }}" target="_blank" style="color: var(--pink); font-size: 13px; font-weight: 500;">Открыть</a>
+                  </div>
+                </td>
+                <td>
+                  <form method="post" action="/admin/delete/{{ c.id }}" onsubmit="return confirm('Удалить открытку #{{ c.id }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+  <script>
+    document.querySelectorAll(".copy-card-link").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = window.location.origin + btn.dataset.path;
+        try {
+          await navigator.clipboard.writeText(url);
+          const prev = btn.textContent;
+          btn.textContent = "Скопировано!";
+          setTimeout(() => { btn.textContent = prev; }, 1500);
+        } catch {
+          window.prompt("Скопируй ссылку участника:", url);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

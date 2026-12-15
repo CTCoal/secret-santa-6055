@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Моя открытка — {{ community_name }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="container">
+    {% if not_found %}
+      <section class="card" style="text-align: center;">
+        <h1>Открытка не найдена</h1>
+        <p style="color: var(--ink-secondary); margin: 0 0 20px;">
+          Проверь, целиком ли скопирована ссылка.
+        </p>
+        <a href="/" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+          </svg>
+          <span>На главную</span>
+        </a>
+      </section>
+    {% else %}
+      <header class="header">
+        <div class="hype-mark">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="4" rx="1"/>
+            <path d="M12 8v13"/>
+            <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+            <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+          </svg>
+          <span>{{ community_name }} · Личная вкладка</span>
+        </div>
+        <h1>
+          {% if assigned_card %}
+            Открытка для <span class="h1-accent">{{ own_card.author_name }}</span>
+          {% else %}
+            Вкладка участника <span class="h1-accent">{{ own_card.author_name }}</span>
+          {% endif %}
+        </h1>
+      </header>
+
+      {% if assigned_card %}
+        <section class="card reveal-card">
+          <div class="reveal-from">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/>
+            </svg>
+            <span>Тебе выпала случайная открытка от: {{ assigned_card.author_name }}</span>
+          </div>
+          {% if assigned_card.image_filename %}
+            <img class="reveal-image" src="/uploads/{{ assigned_card.image_filename }}" alt="Новогодняя открытка" style="margin-bottom: 16px;" />
+          {% endif %}
+          {% if assigned_card.message %}
+            <p class="reveal-message">{{ assigned_card.message }}</p>
+          {% endif %}
+          {% if assigned_card.image_filename %}
+            <div style="text-align: center; margin-top: 12px;">
+              <a href="/uploads/{{ assigned_card.image_filename }}" download="secret-santa-card" class="btn btn-secondary btn-sm">
+                <span>Скачать открытку</span>
+              </a>
+            </div>
+          {% endif %}
+        </section>
+      {% elif shuffle_note %}
+        <section class="card" style="text-align: center;">
+          <h2>Ждём ещё участников</h2>
+          <p style="color: var(--ink-secondary); margin: 0;">{{ shuffle_note }}</p>
+        </section>
+      {% else %}
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Всего открыток в мешке</div>
+            <div class="stat-value">{{ total_cards }}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">До открытия</div>
+            <div class="stat-value" id="countdown">—</div>
+          </div>
+        </div>
+
+        <section class="card">
+          <h2>Твоя открытка ждёт Нового года</h2>
+          <p style="color: var(--ink-secondary); margin: 0;">
+            Держи эту вкладку открытой или сохрани ссылку в закладки. Когда таймер дойдёт до нуля, обнови страницу — здесь появится случайное поздравление от одного из участников чата.
+          </p>
+
+          <hr class="divider" />
+
+          <h3>Редактировать поздравление до раздачи</h3>
+          <div class="error-box" id="edit-error"></div>
+          <form id="edit-form">
+            <div class="field">
+              <label for="author_name">Ник или имя</label>
+              <input type="text" id="author_name" name="author_name" maxlength="50" value="{{ own_card.author_name }}" required />
+            </div>
+            <div class="field">
+              <label for="message">Текст поздравления (необязательно, если есть открытка)</label>
+              <textarea id="message" name="message" maxlength="2000">{{ own_card.message }}</textarea>
+            </div>
+            {% if own_card.image_filename %}
+              <div class="field">
+                <label>Прикреплённая картинка</label>
+                <img class="reveal-image" style="max-height: 220px;" src="/uploads/{{ own_card.image_filename }}" alt="Твоя картинка" />
+              </div>
+            {% endif %}
+            <button type="submit" class="btn btn-secondary" id="save-btn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+              </svg>
+              <span>Сохранить изменения</span>
+            </button>
+          </form>
+        </section>
+      {% endif %}
+
+      <div style="text-align: center; margin-top: 16px;">
+        <a href="/" class="btn btn-secondary btn-sm">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+          </svg>
+          <span>На главную страницу</span>
+        </a>
+      </div>
+    {% endif %}
+  </main>
+
+  <script>
+    // Pixel snowfall matching HYPE aesthetic
+    (function initSnow() {
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const flakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        size: Math.random() > 0.5 ? 4 : 3,
+        s: Math.random() * 0.7 + 0.35
+      }));
+      window.addEventListener("resize", () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        for (const f of flakes) {
+          ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
+          f.y += f.s;
+          f.x += Math.sin(f.y * 0.015) * 0.25;
+          if (f.y > h) { f.y = -6; f.x = Math.random() * w; }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    const countdownEl = document.getElementById("countdown");
+    if (countdownEl) {
+      const target = new Date("{{ reveal_at | default('') }}").getTime();
+      function tick() {
+        const diff = target - Date.now();
+        if (isNaN(target) || diff <= 0) {
+          countdownEl.textContent = "Время пришло";
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        countdownEl.textContent = `${d}д ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    const editForm = document.getElementById("edit-form");
+    if (editForm) {
+      editForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("save-btn");
+        const btnLabel = btn.querySelector("span");
+        const err = document.getElementById("edit-error");
+        err.style.display = "none";
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/card/{{ token | default('') }}/update", {
+            method: "POST",
+            body: new FormData(editForm)
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.detail || "Ошибка сохранения");
+          btnLabel.textContent = "Сохранено";
+          setTimeout(() => {
+            btn.disabled = false;
+            btnLabel.textContent = "Сохранить изменения";
+          }, 1500);
+        } catch (ex) {
+          err.textContent = ex.message;
+          err.style.display = "block";
+          btn.disabled = false;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

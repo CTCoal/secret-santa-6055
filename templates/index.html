@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тайный Санта — {{ community_name }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="container">
+    <header class="header">
+      <div class="hype-mark">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="8" width="18" height="4" rx="1"/>
+          <path d="M12 8v13"/>
+          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+          <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+        </svg>
+        <span>{{ community_name }} · Новый год</span>
+      </div>
+      <h1>Новогодний <span class="h1-accent">Тайный Санта</span></h1>
+      <p class="subtitle">
+        Оставь поздравление и картинку. В Новый год открытки случайно перемешаются, и каждый получит свою на отдельной вкладке.
+      </p>
+    </header>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-label">Открыток в мешке</div>
+        <div class="stat-value" id="cards-count">{{ cards_count }}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">До раздачи открыток</div>
+        <div class="stat-value" id="countdown">—</div>
+      </div>
+    </div>
+
+    <div id="saved-banner" class="saved-banner" style="display: none;">
+      <div>
+        <div class="saved-banner-title">Твоя открытка уже в мешке</div>
+        <div class="saved-banner-sub">
+          Открой персональную вкладку — в Новый год там появится случайная открытка.
+        </div>
+      </div>
+      <a id="saved-card-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+        <span>Открыть вкладку</span>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+        </svg>
+      </a>
+    </div>
+
+    {% if is_shuffled or reveal_open %}
+      <section class="card" style="text-align: center;">
+        <h2>Приём открыток завершён</h2>
+        <p style="color: var(--ink-secondary); margin: 0;">
+          Мешок уже перемешан. Переходи по своей сохранённой ссылке, чтобы увидеть поздравление.
+        </p>
+      </section>
+    {% else %}
+      <section class="card" id="form-card">
+        <div class="error-box" id="error-box"></div>
+
+        <form id="santa-form">
+          {% if requires_invite %}
+          <div class="field">
+            <label for="invite_code">Код доступа из чата</label>
+            <input type="text" id="invite_code" name="invite_code" placeholder="Код из чата" required />
+          </div>
+          {% endif %}
+
+          <div class="field">
+            <label for="author_name">Ник или имя</label>
+            <input type="text" id="author_name" name="author_name" maxlength="50" placeholder="Николай" required />
+          </div>
+
+          <div class="field">
+            <label>Собери открытку-коллаж (рисуй, добавляй картинки, текст и стикеры)</label>
+            <div class="studio-wrap" id="collage-studio">
+              <div class="studio-toolbar">
+                <button type="button" class="studio-btn active" data-tool="select" title="Выбирать и двигать объекты">✋ Выбор</button>
+                <button type="button" class="studio-btn" data-tool="brush" title="Рисовать кистью">🖌️ Кисть</button>
+                <button type="button" class="studio-btn" data-tool="eraser" title="Стереть рисунок">🧽 Ластик</button>
+                <button type="button" class="studio-btn" id="btn-add-text">🔤 + Текст</button>
+                <button type="button" class="studio-btn" id="btn-add-img">🖼️ + Картинка</button>
+                <input type="file" id="collage-img-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none;" />
+                <button type="button" class="studio-btn" id="btn-undo" title="Отменить последнее действие">↩️ Отмена</button>
+                <button type="button" class="studio-btn studio-btn-danger" id="btn-clear" title="Очистить холст">🗑️ Очистить</button>
+              </div>
+
+              <div class="studio-subbar" id="brush-controls" style="display: none;">
+                <span>Цвет:</span>
+                <div class="studio-swatches">
+                  <button type="button" class="studio-color-dot" data-color="#e11d6b" style="background:#e11d6b;"></button>
+                  <button type="button" class="studio-color-dot" data-color="#111827" style="background:#111827;"></button>
+                  <button type="button" class="studio-color-dot" data-color="#ffffff" style="background:#ffffff;"></button>
+                  <button type="button" class="studio-color-dot" data-color="#0f766e" style="background:#0f766e;"></button>
+                  <button type="button" class="studio-color-dot" data-color="#f59e0b" style="background:#f59e0b;"></button>
+                  <button type="button" class="studio-color-dot" data-color="#38c2f6" style="background:#38c2f6;"></button>
+                </div>
+                <input type="color" id="brush-color" value="#e11d6b" title="Свой цвет" />
+                <label style="margin:0; display:inline-flex; align-items:center; gap:6px; font-size:13px;">
+                  Размер: <input type="range" id="brush-size" min="2" max="32" value="6" style="width:90px;" />
+                  <span id="brush-size-val">6px</span>
+                </label>
+              </div>
+
+              <div class="studio-subbar" id="selected-controls" style="display: none;">
+                <span>Объект:</span>
+                <button type="button" class="studio-btn" id="sel-smaller">➖ Меньше</button>
+                <button type="button" class="studio-btn" id="sel-bigger">➕ Больше</button>
+                <button type="button" class="studio-btn" id="sel-rot-l">⟲</button>
+                <button type="button" class="studio-btn" id="sel-rot-r">⟳</button>
+                <button type="button" class="studio-btn" id="sel-front">⬆ Наверх</button>
+                <button type="button" class="studio-btn text-only-ctrl" id="sel-edit-text" style="display:none;">✏️ Изменить текст</button>
+                <button type="button" class="studio-btn text-only-ctrl" id="sel-text-style" style="display:none;">🎨 Фон текста</button>
+                <button type="button" class="studio-btn studio-btn-danger" id="sel-delete">Удалить</button>
+              </div>
+
+              <div class="studio-subbar" style="justify-content: space-between;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span>Фон:</span>
+                  <div class="studio-swatches" id="bg-presets"></div>
+                </div>
+                <button type="button" class="studio-btn active" id="btn-dots" style="height:28px; font-size:12px;">✨ Снежинки-точки</button>
+              </div>
+
+              <div class="studio-stickers" id="sticker-presets"></div>
+
+              <canvas id="collage-canvas"></canvas>
+              <div class="studio-hint">
+                <span>Совет: картинки можно перетащить прямо на холст или вставить через Ctrl+V. Двойной клик по тексту — редактировать.</span>
+              </div>
+            </div>
+
+            <details class="fallback-upload">
+              <summary>Или загрузить готовую картинку / GIF без редактора (до {{ max_image_mb }} МБ)</summary>
+              <div class="upload-zone" style="margin-top: 8px;">
+                <div class="upload-zone-inner" id="upload-label">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  <span>Выбери PNG, JPG, WEBP или GIF</span>
+                </div>
+                <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp,image/gif" />
+              </div>
+              <div class="preview-wrap" id="preview-wrap">
+                <img id="preview-img" src="" alt="Предпросмотр" />
+              </div>
+            </details>
+          </div>
+
+          <div class="field">
+            <label for="message">Дополнительная подпись или пожелание (необязательно, если всё на открытке)</label>
+            <textarea id="message" name="message" maxlength="2000" placeholder="Тёплое пожелание для случайного участника..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="submit-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            <span>Отправить открытку в мешок</span>
+          </button>
+          <div class="hint" style="text-align: center;">
+            Без регистрации: после отправки ты получишь секретную ссылку на свою вкладку.
+          </div>
+        </form>
+      </section>
+
+      <section class="card" id="success-card" style="display: none;">
+        <h2 style="color: var(--positive);">Открытка отправлена</h2>
+        <p style="color: var(--ink-secondary); margin: 0 0 12px;">
+          Сохрани эту секретную ссылку (например, в «Избранное» в Telegram) — именно по ней на отдельной вкладке откроется твоё случайное поздравление в Новый год. Никому её не показывай.
+        </p>
+        <div class="ticket-box" id="secret-url-box"></div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-secondary" id="copy-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>Скопировать ссылку</span>
+          </button>
+          <a id="open-tab-btn" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width: auto;">
+            <span>Открыть в новой вкладке</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+            </svg>
+          </a>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <script src="/static/collage.js"></script>
+  <script>
+    const REVEAL_AT = "{{ reveal_at }}";
+    const STORAGE_KEY = "santa_card_token";
+    const collageStudio = window.initCollageStudio(document.getElementById("collage-studio"));
+
+    // Pixel snowfall matching HYPE aesthetic
+    (function initSnow() {
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const flakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        size: Math.random() > 0.5 ? 4 : 3,
+        s: Math.random() * 0.7 + 0.35
+      }));
+      window.addEventListener("resize", () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        for (const f of flakes) {
+          ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
+          f.y += f.s;
+          f.x += Math.sin(f.y * 0.015) * 0.25;
+          if (f.y > h) { f.y = -6; f.x = Math.random() * w; }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // Countdown
+    (function initCountdown() {
+      const el = document.getElementById("countdown");
+      const target = new Date(REVEAL_AT).getTime();
+      function tick() {
+        const diff = target - Date.now();
+        if (isNaN(target) || diff <= 0) {
+          el.textContent = "Время пришло";
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.textContent = `${d}д ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // Saved token banner
+    const savedToken = localStorage.getItem(STORAGE_KEY);
+    if (savedToken) {
+      const banner = document.getElementById("saved-banner");
+      const link = document.getElementById("saved-card-link");
+      link.href = `/card/${savedToken}`;
+      banner.style.display = "flex";
+    }
+
+    // Image preview
+    const imageInput = document.getElementById("image");
+    if (imageInput) {
+      imageInput.addEventListener("change", () => {
+        const file = imageInput.files[0];
+        const wrap = document.getElementById("preview-wrap");
+        const img = document.getElementById("preview-img");
+        const label = document.getElementById("upload-label").querySelector("span");
+        if (file) {
+          label.textContent = `Выбрано: ${file.name}`;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            img.src = e.target.result;
+            wrap.style.display = "block";
+          };
+          reader.readAsDataURL(file);
+        } else {
+          wrap.style.display = "none";
+          label.textContent = "Выбери или перетащи PNG, JPG, WEBP или GIF";
+        }
+      });
+    }
+
+    // Form submit
+    const form = document.getElementById("santa-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById("error-box");
+        const btn = document.getElementById("submit-btn");
+        const btnLabel = btn.querySelector("span");
+        errBox.style.display = "none";
+        btn.disabled = true;
+        btnLabel.textContent = "Отправляем...";
+
+        try {
+          const data = new FormData(form);
+          const fallbackFile = imageInput && imageInput.files && imageInput.files[0];
+          if (!fallbackFile && collageStudio && collageStudio.hasContent()) {
+            const blob = await collageStudio.exportBlob();
+            if (blob) {
+              data.set("image", blob, "collage.png");
+            }
+          }
+          const hasMsg = (data.get("message") || "").toString().trim().length > 0;
+          const hasImg = data.get("image") && data.get("image").size > 0;
+          if (!hasMsg && !hasImg) {
+            throw new Error("Нарисуй что-нибудь на открытке или напиши пожелание!");
+          }
+
+          const res = await fetch("/api/submit", { method: "POST", body: data });
+          const json = await res.json();
+          if (!res.ok) {
+            throw new Error(json.detail || "Ошибка при отправке");
+          }
+
+          localStorage.setItem(STORAGE_KEY, json.token);
+          const fullUrl = `${window.location.origin}${json.card_url}`;
+          document.getElementById("cards-count").textContent = json.total_cards;
+          document.getElementById("secret-url-box").textContent = fullUrl;
+          document.getElementById("open-tab-btn").href = json.card_url;
+          document.getElementById("saved-card-link").href = json.card_url;
+          document.getElementById("saved-banner").style.display = "flex";
+          document.getElementById("form-card").style.display = "none";
+          document.getElementById("success-card").style.display = "block";
+
+          document.getElementById("copy-btn").onclick = async () => {
+            await navigator.clipboard.writeText(fullUrl);
+            document.getElementById("copy-btn").querySelector("span").textContent = "Скопировано";
+          };
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = "block";
+          btn.disabled = false;
+          btnLabel.textContent = "Отправить открытку в мешок";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
